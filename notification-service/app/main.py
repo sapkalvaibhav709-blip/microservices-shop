@@ -1,201 +1,71 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import Response
-
-import requests
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from typing import List
 
 
 app = FastAPI(
-    title="E-Commerce API Gateway",
+    title="Notification Service",
     version="1.0.0"
 )
 
 
-USER_SERVICE = "http://user-service:8001"
-PRODUCT_SERVICE = "http://product-service:8002"
-ORDER_SERVICE = "http://order-service:8003"
-PAYMENT_SERVICE = "http://payment-service:8004"
-NOTIFICATION_SERVICE = "http://notification-service:8005"
+class NotificationCreate(BaseModel):
+    user_id: int
+    message: str
+
+
+class Notification(NotificationCreate):
+    id: int
+    status: str
+
+
+notifications = []
 
 
 @app.get("/")
 def root():
-
     return {
-        "application": "Microservices Shopping App",
-        "service": "API Gateway",
+        "service": "notification-service",
         "status": "running"
     }
 
 
 @app.get("/health")
 def health():
-
     return {
-        "service": "api-gateway",
+        "service": "notification-service",
         "status": "healthy"
     }
 
 
-# -------------------------
-# USER SERVICE
-# -------------------------
+@app.post("/notifications/", response_model=Notification)
+def create_notification(notification: NotificationCreate):
 
-@app.get("/users")
-def get_users():
+    new_notification = {
+        "id": len(notifications) + 1,
+        "user_id": notification.user_id,
+        "message": notification.message,
+        "status": "SENT"
+    }
 
-    response = requests.get(
-        f"{USER_SERVICE}/users/"
-    )
+    notifications.append(new_notification)
 
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
+    return new_notification
 
 
-@app.get("/users/{user_id}")
-def get_user(user_id: int):
-
-    response = requests.get(
-        f"{USER_SERVICE}/users/{user_id}"
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
+@app.get("/notifications/", response_model=List[Notification])
+def get_notifications():
+    return notifications
 
 
-@app.post("/users")
-def create_user(user: dict):
+@app.get("/notifications/{notification_id}", response_model=Notification)
+def get_notification(notification_id: int):
 
-    response = requests.post(
-        f"{USER_SERVICE}/users/",
-        json=user
-    )
+    for notification in notifications:
+        if notification["id"] == notification_id:
+            return notification
 
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
-
-
-# -------------------------
-# PRODUCT SERVICE
-# -------------------------
-
-@app.get("/products")
-def get_products():
-
-    response = requests.get(
-        f"{PRODUCT_SERVICE}/products/"
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
-
-
-@app.get("/products/{product_id}")
-def get_product(product_id: int):
-
-    response = requests.get(
-        f"{PRODUCT_SERVICE}/products/{product_id}"
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
-
-
-@app.post("/products")
-def create_product(product: dict):
-
-    response = requests.post(
-        f"{PRODUCT_SERVICE}/products/",
-        json=product
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
-
-
-# -------------------------
-# ORDER SERVICE
-# -------------------------
-
-@app.get("/orders")
-def get_orders():
-
-    response = requests.get(
-        f"{ORDER_SERVICE}/orders/"
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
-
-
-@app.post("/orders")
-def create_order(order: dict):
-
-    response = requests.post(
-        f"{ORDER_SERVICE}/orders/",
-        json=order
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
-
-
-# -------------------------
-# PAYMENT SERVICE
-# -------------------------
-
-@app.post("/payments")
-def process_payment(payment: dict):
-
-    response = requests.post(
-        f"{PAYMENT_SERVICE}/payments/",
-        json=payment
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
-    )
-
-
-# -------------------------
-# NOTIFICATION SERVICE
-# -------------------------
-
-@app.post("/notifications")
-def send_notification(notification: dict):
-
-    response = requests.post(
-        f"{NOTIFICATION_SERVICE}/notifications/",
-        json=notification
-    )
-
-    return Response(
-        content=response.content,
-        status_code=response.status_code,
-        media_type="application/json"
+    raise HTTPException(
+        status_code=404,
+        detail="Notification not found"
     )

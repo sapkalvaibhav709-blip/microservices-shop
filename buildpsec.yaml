@@ -18,6 +18,9 @@ phases:
       - echo "AWS Region:"
       - echo $AWS_REGION
 
+      - echo "AWS Account ID:"
+      - echo $AWS_ACCOUNT_ID
+
       - echo "Logging in to Amazon ECR..."
 
       - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
@@ -30,16 +33,24 @@ phases:
   build:
     commands:
 
+      # ==========================================
+      # API GATEWAY
+      # ==========================================
+
       - echo "======================================"
       - echo "BUILD API GATEWAY"
       - echo "======================================"
 
       - docker build -t api-gateway:latest ./api-gateway
 
-      - docker tag api-gateway:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/api-gateway:latest
+      - docker tag api-gateway:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/api/gateway:latest
 
-      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/api-gateway:latest
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/api/gateway:latest
 
+
+      # ==========================================
+      # USER SERVICE
+      # ==========================================
 
       - echo "======================================"
       - echo "BUILD USER SERVICE"
@@ -47,10 +58,14 @@ phases:
 
       - docker build -t user-service:latest ./user-service
 
-      - docker tag user-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/user-service:latest
+      - docker tag user-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/user/service:latest
 
-      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/user-service:latest
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/user/service:latest
 
+
+      # ==========================================
+      # PRODUCT SERVICE
+      # ==========================================
 
       - echo "======================================"
       - echo "BUILD PRODUCT SERVICE"
@@ -58,10 +73,14 @@ phases:
 
       - docker build -t product-service:latest ./product-service
 
-      - docker tag product-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/product-service:latest
+      - docker tag product-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/product/service:latest
 
-      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/product-service:latest
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/product/service:latest
 
+
+      # ==========================================
+      # ORDER SERVICE
+      # ==========================================
 
       - echo "======================================"
       - echo "BUILD ORDER SERVICE"
@@ -74,16 +93,24 @@ phases:
       - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/order-service:latest
 
 
+      # ==========================================
+      # PAYMENT SERVICE
+      # ==========================================
+
       - echo "======================================"
       - echo "BUILD PAYMENT SERVICE"
       - echo "======================================"
 
       - docker build -t payment-service:latest ./payment-service
 
-      - docker tag payment-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/payment-service:latest
+      - docker tag payment-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/payment/service:latest
 
-      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/payment-service:latest
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/payment/service:latest
 
+
+      # ==========================================
+      # NOTIFICATION SERVICE
+      # ==========================================
 
       - echo "======================================"
       - echo "BUILD NOTIFICATION SERVICE"
@@ -91,10 +118,14 @@ phases:
 
       - docker build -t notification-service:latest ./notification-service
 
-      - docker tag notification-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/notification-service:latest
+      - docker tag notification-service:latest $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/notification/service:latest
 
-      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/notification-service:latest
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/notification/service:latest
 
+
+      # ==========================================
+      # BUILD COMPLETE
+      # ==========================================
 
       - echo "======================================"
       - echo "ALL DOCKER IMAGES BUILT AND PUSHED"
@@ -102,6 +133,10 @@ phases:
 
   post_build:
     commands:
+
+      # ==========================================
+      # CONNECT TO EKS
+      # ==========================================
 
       - echo "======================================"
       - echo "CONNECTING TO EKS"
@@ -112,11 +147,21 @@ phases:
       - echo "Current Kubernetes context:"
       - kubectl config current-context
 
+
+      # ==========================================
+      # NAMESPACE
+      # ==========================================
+
       - echo "======================================"
       - echo "CREATING NAMESPACE"
       - echo "======================================"
 
       - kubectl apply -f namespace.yaml
+
+
+      # ==========================================
+      # API GATEWAY
+      # ==========================================
 
       - echo "======================================"
       - echo "DEPLOYING API GATEWAY"
@@ -125,12 +170,22 @@ phases:
       - kubectl apply -f api-gateway-deployment.yaml
       - kubectl apply -f api-gateway-service.yaml
 
+
+      # ==========================================
+      # USER SERVICE
+      # ==========================================
+
       - echo "======================================"
       - echo "DEPLOYING USER SERVICE"
       - echo "======================================"
 
       - kubectl apply -f user-service-deployment.yaml
       - kubectl apply -f user-service-service.yaml
+
+
+      # ==========================================
+      # PRODUCT SERVICE
+      # ==========================================
 
       - echo "======================================"
       - echo "DEPLOYING PRODUCT SERVICE"
@@ -139,12 +194,22 @@ phases:
       - kubectl apply -f product-service-deployment.yaml
       - kubectl apply -f product-service-service.yaml
 
+
+      # ==========================================
+      # ORDER SERVICE
+      # ==========================================
+
       - echo "======================================"
       - echo "DEPLOYING ORDER SERVICE"
       - echo "======================================"
 
       - kubectl apply -f order-service-deployment.yaml
       - kubectl apply -f order-service-service.yaml
+
+
+      # ==========================================
+      # PAYMENT SERVICE
+      # ==========================================
 
       - echo "======================================"
       - echo "DEPLOYING PAYMENT SERVICE"
@@ -153,6 +218,11 @@ phases:
       - kubectl apply -f payment-service-deployment.yaml
       - kubectl apply -f payment-service-service.yaml
 
+
+      # ==========================================
+      # NOTIFICATION SERVICE
+      # ==========================================
+
       - echo "======================================"
       - echo "DEPLOYING NOTIFICATION SERVICE"
       - echo "======================================"
@@ -160,11 +230,21 @@ phases:
       - kubectl apply -f notification-service-deployment.yaml
       - kubectl apply -f notification-service-service.yaml
 
+
+      # ==========================================
+      # ALB INGRESS
+      # ==========================================
+
       - echo "======================================"
       - echo "DEPLOYING ALB INGRESS"
       - echo "======================================"
 
       - kubectl apply -f microservices-ingress.yaml
+
+
+      # ==========================================
+      # WAIT FOR DEPLOYMENTS
+      # ==========================================
 
       - echo "======================================"
       - echo "WAITING FOR DEPLOYMENTS"
@@ -177,11 +257,21 @@ phases:
       - kubectl rollout status deployment/payment-service -n $K8S_NAMESPACE --timeout=300s
       - kubectl rollout status deployment/notification-service -n $K8S_NAMESPACE --timeout=300s
 
+
+      # ==========================================
+      # PODS
+      # ==========================================
+
       - echo "======================================"
       - echo "KUBERNETES PODS"
       - echo "======================================"
 
       - kubectl get pods -n $K8S_NAMESPACE
+
+
+      # ==========================================
+      # SERVICES
+      # ==========================================
 
       - echo "======================================"
       - echo "KUBERNETES SERVICES"
@@ -189,11 +279,21 @@ phases:
 
       - kubectl get svc -n $K8S_NAMESPACE
 
+
+      # ==========================================
+      # INGRESS
+      # ==========================================
+
       - echo "======================================"
       - echo "INGRESS"
       - echo "======================================"
 
       - kubectl get ingress -n $K8S_NAMESPACE
+
+
+      # ==========================================
+      # DEPLOYMENT COMPLETE
+      # ==========================================
 
       - echo "======================================"
       - echo "CI/CD DEPLOYMENT SUCCESSFUL"
